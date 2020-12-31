@@ -243,7 +243,7 @@ viewでは動かす図形にonMouseDownを入れ親要素にonMouseUpとonMouseM
 問題点
 clientで図形をドラッグアンドドロップしているため図形を動かす際どの部分をクリックしても図形の左上を持つようになってしまっている。
 
-解決策としてoffsetを使うと聞いたため試行錯誤してみましたができませんでした。
+解決策としてoffsetを使うと聞いたためoffsetを使いupdateのMoveを変更しました。前回離した座標と現在の座標をひきその差をだしドラッグする時差分現在の座標から引くプログラムにしました。
 以下考えたプログラム
 ```
 import Browser
@@ -265,19 +265,19 @@ type alias Model = { x: Int , y: Int ,drag:Bool,offsetX:Int,offsetY:Int}
 init : Model
 init = { x = 0 , y = 0 ,drag=False,offsetX=0,offsetY=0}
 
-type Msg = Down | Up | Move Int Int | Offset Int Int
+type Msg = Down | Up | Move Int Int 
 
 update : Msg -> Model -> Model
 update msg model =
   case msg of
     Down ->{model | drag=True}
     Up ->{model | drag=False}
-    Move x y -> {model | x = if(model.drag==True) then x-model.offsetX else model.x
-                                        , y = if(model.drag==True) then y-model.offsetY else model.y}
-    Offset x y -> {model | offsetX = if(model.drag==True) then x else model.offsetX
-                                      , offsetY = if(model.drag==True) then y else model.offsetY}
-                                        
-   
+    Move x y ->
+      if not model.drag then
+        {model | offsetX = x - model.x, offsetY = y - model.y}
+      else
+        {model | x = x - model.offsetX, y = y - model.offsetY}
+    
 view : Model -> Html Msg
 view model =
      div
@@ -290,13 +290,12 @@ view model =
         [    
         div
         [ style "background-color" "red"
-        , style "height" "50px"
-        ,style "width" "50px"
+        , style "height" "30px"
+        ,style "width" "30px"
         ,style "position" "relative"
         ,style "top" (String.fromInt model.y++"px")
         ,style "left" (String.fromInt model.x++"px")
         ,onMouseDown Down
-        ,onMouseOffset Offset
         ]
         []
         ]
@@ -306,10 +305,6 @@ view model =
 onMouseMove : (Int -> Int -> msg) -> Html.Attribute msg
 onMouseMove f =
   on "mousemove" (map2 f (field "clientX" int) (field "clientY" int))
-  
-onMouseOffset : (Int -> Int -> msg) -> Html.Attribute msg
-onMouseOffset f = 
-  on "mousemove" (map2 f (field "offsetX" int) (field "offsetY" int))
 
 ```
 
